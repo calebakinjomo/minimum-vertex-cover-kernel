@@ -304,7 +304,7 @@ def _max_independent_set(comp, adj):
         C[v] = comp & ~g & ~lsb
 
     # Greedy clique in the complement seeds the lower bound.
-    best = [0]
+    best = 0
     P = comp
     while P:
         bv = -1
@@ -318,7 +318,7 @@ def _max_independent_set(comp, adj):
             if d > bd:
                 bd = d
                 bv = v
-        best[0] += 1
+        best += 1
         P &= C[bv]
 
     def color_sort(P):
@@ -338,13 +338,20 @@ def _max_independent_set(comp, adj):
         return classes
 
     def expand(P, depth):
+        nonlocal best
         if not P:
-            if depth > best[0]:
-                best[0] = depth
+            if depth > best:
+                best = depth
             return
         classes = color_sort(P)
+        if len(classes) == 1:
+            # P is an independent set in the complement, so the largest
+            # clique in it has size 1; no branching needed here.
+            if depth + 1 > best:
+                best = depth + 1
+            return
         for ci in range(len(classes) - 1, -1, -1):
-            if depth + ci + 1 <= best[0]:
+            if depth + ci + 1 <= best:
                 return
             q = classes[ci]
             while q:
@@ -354,12 +361,12 @@ def _max_independent_set(comp, adj):
                 newP = P & C[v]
                 if newP:
                     expand(newP, depth + 1)
-                elif depth + 1 > best[0]:
-                    best[0] = depth + 1
+                elif depth + 1 > best:
+                    best = depth + 1
                 P &= ~lsb
 
     expand(comp, 0)
-    return best[0]
+    return best
 
 
 # --------------------------------------------------------------------- main
